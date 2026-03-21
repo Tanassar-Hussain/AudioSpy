@@ -1,0 +1,21 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python:*)",
+      "Bash(find C:/Users/hussatan/AppData/Local/Packages/PythonSoftwareFoundation.Python.3.13_qbz5n2kfra8p0/LocalCache/local-packages/Python313/site-packages -name cublas* -o -name nvidia*)",
+      "Bash(where cublas64_12.dll)",
+      "Read(//c/Program Files/NVIDIA GPU Computing Toolkit/**)",
+      "Bash(nvidia-smi)",
+      "Bash(pip install:*)",
+      "Bash(pip show:*)",
+      "Read(//c/Program Files/**)",
+      "Read(//c/Windows/**)",
+      "Read(//c/ProgramData/**)",
+      "Bash(taskkill //F //IM pip.exe)",
+      "Bash(taskkill //F //IM pip3.exe)",
+      "WebSearch",
+      "WebFetch(domain:github.com)",
+      "Bash(echo \"EXIT: $?\")"
+    ]
+  }
+}
