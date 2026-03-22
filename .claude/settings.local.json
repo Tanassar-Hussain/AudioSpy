@@ -15,7 +15,11 @@
       "Bash(taskkill //F //IM pip3.exe)",
       "WebSearch",
       "WebFetch(domain:github.com)",
-      "Bash(echo \"EXIT: $?\")"
+      "Bash(echo \"EXIT: $?\")",
+      "Bash(cmd.exe //c \"rmdir /s /q build 2>nul & rmdir /s /q dist 2>nul\")",
+      "Bash(mkdir -p audiospy/models)",
+      "Bash(curl -L -o audiospy/models/ecapa_tdnn.onnx \"https://huggingface.co/Wespeaker/wespeaker-ecapa-tdnn512-LM/resolve/main/voxceleb_ECAPA512_LM.onnx\")",
+      "Bash(cd:*)"
     ]
   }
 }

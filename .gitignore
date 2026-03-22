@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+*.pyo
+build/
+dist/
+*.spec
+*.egg-info/
+.eggs/
+transcriptions/
+*.ico
+*.png
+.env
+.venv/
+venv/
+audiospy/models/*.onnx

@@ -179,27 +179,32 @@ def main():
                 apps = get_active_audio_apps()
                 app_label = apps[0] if apps else "SystemAudio"
 
-                # Identify speaker
-                speaker_label = None
-                if diarizer:
-                    with diarize_lock:
-                        speaker_label = diarizer.identify(audio, sample_rate=16000)
-
                 # Transcribe on GPU
                 t0 = time.perf_counter()
                 segments = transcriber.transcribe(audio)
                 elapsed = time.perf_counter() - t0
 
                 if segments:
-                    # Add speaker info to segments
-                    for seg in segments:
+                    # Per-segment speaker identification using Whisper timestamps
+                    if diarizer:
+                        seg_starts = [s["start"] for s in segments]
+                        seg_ends = [s["end"] for s in segments]
+                        with diarize_lock:
+                            speaker_labels = diarizer.identify_segments(
+                                audio, sample_rate=16000,
+                                seg_starts=seg_starts, seg_ends=seg_ends,
+                            )
+                    else:
+                        speaker_labels = [None] * len(segments)
+
+                    for seg, speaker in zip(segments, speaker_labels):
                         seg_time = chunk_time + timedelta(seconds=seg["start"])
                         ts = seg_time.strftime("%H:%M:%S")
-                        if speaker_label:
-                            print(f"  [{ts}] [{speaker_label}] ({app_label}) {seg['text']}  [{elapsed:.1f}s]")
+                        seg["speaker"] = speaker
+                        if speaker:
+                            print(f"  [{ts}] [{speaker}] ({app_label}) {seg['text']}  [{elapsed:.1f}s]")
                         else:
                             print(f"  [{ts}] ({app_label}) {seg['text']}  [{elapsed:.1f}s]")
-                        seg["speaker"] = speaker_label
 
                     logger.log(app_label, segments, chunk_time)
             except Exception as e:
@@ -213,13 +218,15 @@ def main():
         workers.append(t)
 
     # Main thread waits for shutdown signal
+    # Use short polling because Event.wait() swallows KeyboardInterrupt on Windows
     try:
-        shutdown.wait()
+        while not shutdown.is_set():
+            shutdown.wait(timeout=0.5)
     except KeyboardInterrupt:
-        running.clear()
-        shutdown.set()
+        print("\n  Stopping...")
     finally:
         running.clear()
+        shutdown.set()
         for t in workers:
             t.join(timeout=3)
         capture.stop()
