@@ -190,4 +190,89 @@ public sealed class CoreTests : IDisposable
         Assert.Empty(new VoiceBook(At("voices.json")).Names);
         Assert.True(File.Exists(At("voices damaged.json")));
     }
+
+    // ---- names from Teams ----
+    [Theory]
+    [InlineData("Lee, Sam (External)", "Lee, Sam")] [InlineData(" Asha Rao (Guest) (Unverified)", "Asha Rao")] [InlineData("Guest Relations", "Guest Relations")]
+    [InlineData("Unknown User", null)] [InlineData("Speaker 2", null)] [InlineData("  ", null)]
+    public void Teams_labels_are_dropped_and_hidden_names_are_not_used(string shown, string? expected) => Assert.Equal(expected, CaptionLog.RealName(shown));
+
+    [Fact]
+    public void Captions_survive_corrections_scrolling_and_redraws()
+    {
+        var log = new CaptionLog();
+        log.Update([("1", "Ann", "we should uh")], 1);
+        log.Update([("1", "Ann", "we should move the release")], 2);                                       // corrected as it grows
+        log.Update([("1", "Bob", "yes"), ("2", "Ann", "we should move the release to Friday")], 3);          // the list reused row 1 for someone else
+        log.Update([("1", "Bob", "yes"), ("9", "Ann", "we should move the release to Friday"), ("10", "Bob", "yes")], 4); // redrawn, and a second yes
+        Assert.Equal([("Ann", "we should move the release to Friday"), ("Bob", "yes"), ("Bob", "yes")], log.All.Select(c => (c.Name, c.Text)));
+        log.Save(_dir);
+        Assert.Equal(log.All, CaptionLog.Load(_dir));
+        Assert.Empty(CaptionLog.Load(At("missing")));
+    }
+
+    static List<Word> Speech(double at, string text) => [.. text.Split(' ').Select((w, i) => new Word(at + i * 0.3, at + i * 0.3 + 0.25, w))];
+    static readonly Func<int, string> Pc = v => $"pc{v}";
+
+    [Fact]
+    public void Teams_names_reach_the_right_words_even_when_two_people_share_a_voice()
+    {
+        List<Word> words = [.. Speech(0, "Shall we start with the budget for next year?"), .. Speech(4, "Yes the numbers are ready and I sent them."), .. Speech(9, "I have one question about travel."), .. Speech(13, "Nobody captioned this at all.")];
+        int[] voice = [.. words.Select(w => w.Start < 4 ? 0 : 1)]; // the second and third speakers sound alike
+        Caption[] captions = [new("Ann", "shall we start with the budget next year", 2, 5), new("Bob", "Yes, the numbers are ready and I send them", 6, 9), new("Cat", "I have one question about travel", 11, 13)];
+        var (ids, people) = TeamsNames.Assign(words, voice, captions, Pc);
+        string Who(double at) => people.TryGetValue(ids[words.FindIndex(w => w.Start >= at)], out var p) ? p.Name : ids[words.FindIndex(w => w.Start >= at)];
+        Assert.Equal(("Ann", "Bob", "Cat"), (Who(0), Who(4), Who(9)));
+    }
+
+    [Fact]
+    public void Without_captions_nothing_changes_and_thin_evidence_is_ignored()
+    {
+        var words = Speech(0, "Good morning everyone, let us begin.");
+        int[] voice = [0, 0, 0, 1, 1, 1];
+        Assert.Equal(voice.Select(Pc), TeamsNames.Assign(words, voice, [], Pc).Ids);
+        // One word in common, a caption from long before, and a caption from long after.
+        Caption[] captions = [new("Ann", "morning is when I like to run", 1, 3), new("Bob", "good morning everyone let us begin", -60, -50), new("Cat", "good morning everyone let us begin", 40, 42)];
+        Assert.Equal(voice.Select(Pc), TeamsNames.Assign(words, voice, captions, Pc).Ids);
+    }
+
+    [Fact]
+    public void A_one_word_reply_is_named_only_when_it_is_clear_who_said_it()
+    {
+        List<Word> words = [new(10, 10.3, "No."), new(40, 40.3, "Yes."), new(42, 42.3, "Yes."), new(70, 70.3, "Sure.")];
+        Caption[] captions = [new("Ann", "No.", 11, 12), new("Bob", "Yes.", 43, 44), new("Ann", "Sure", 71, 72), new("Bob", "Sure", 72, 73)];
+        var (ids, people) = TeamsNames.Assign(words, [0, 0, 0, 0], captions, Pc);
+        Assert.Equal("Ann", people[ids[0]].Name);
+        Assert.Equal(["pc0", "pc0", "pc0"], ids[1..]);
+    }
+
+    [Fact]
+    public void People_whose_names_hold_commas_are_listed_clearly()
+    {
+        Assert.Equal("Ann, Bob", ScriptWriter.NameList(["Ann", "Bob"]));
+        Assert.Equal("Ann; Smith, Susan", ScriptWriter.NameList(["Ann", "Smith, Susan"]));
+    }
+
+    [Fact]
+    public void People_in_one_meeting_room_stay_apart()
+    {
+        var text = string.Join(' ', Enumerable.Range(0, 40).Select(i => $"word{i}"));
+        List<Word> words = [.. Speech(0, text + "."), .. Speech(20, text.Replace("word", "other") + ".")];
+        int[] voice = [.. words.Select(w => w.Start < 20 ? 0 : 1)];
+        var (ids, people) = TeamsNames.Assign(words, voice, [new("Room 2", text, 2, 14), new("Room 2", text.Replace("word", "other"), 22, 34)], Pc);
+        Assert.Equal(["Room 2, voice 1", "Room 2, voice 2"], ids.Distinct().Select(i => people[i].Name));
+    }
+
+    [Fact]
+    public void A_name_you_typed_beats_teams_only_for_the_same_person()
+    {
+        var voices = new VoiceBook(At("voices.json"));
+        voices.Learn("Susan", "old/pc0", [1, 0, 0]); voices.Learn("Omar", "old/pc1", [0, 1, 0]);
+        var meeting = new Meeting { Turns = [new(0, 1, "teams0", "a"), new(1, 2, "teams1", "b"), new(2, 3, "teams2v3", "c"), new(3, 4, "pc4", "d"), new(4, 5, "me", "e")] };
+        var people = new Dictionary<string, TeamsNames.Person> { ["teams0"] = new("Smith, Susan", 0, false), ["teams1"] = new("Priya Nair", 1, false), ["teams2v3"] = new("Room 2, voice 1", 3, true) };
+        var prints = new Dictionary<int, float[]> { [0] = [1, 0, 0], [1] = [0, 1, 0], [3] = [0, 0, 1], [4] = [0, 0, 1] };
+        var named = MeetingProcessor.NameSpeakers(meeting, new("Me"), people, prints, [], voices);
+        Assert.Equal([("Susan", true), ("Priya Nair", true), ("Room 2, voice 1", false), ("Speaker 1", false), ("Me", true)], named.Select(s => (s.Name, s.Named)));
+        Assert.Equal(["Omar", "Susan"], voices.Names); // Teams names are never learned by themselves
+    }
 }

@@ -48,7 +48,7 @@
                     <TextBlock Text="Your microphone" Style="{StaticResource Label}" />
                     <ComboBox x:Name="MicBox" DisplayMemberPath="Value" SelectedValuePath="Key" HorizontalAlignment="Stretch" AutomationProperties.Name="Your microphone" />
                     <CheckBox x:Name="SharedBox" Margin="0,10,0,0" Content="Several people are sharing this microphone" />
-                    <TextBlock Style="{StaticResource Quiet}" Margin="0,22,0,14" Text="Tell everyone they are being recorded before you start. Many places require their consent. Audio and voices stay on this PC.&#10;&#10;Everything this PC plays is recorded, so pause music and videos first." />
+                    <TextBlock Style="{StaticResource Quiet}" Margin="0,22,0,14" Text="Tell everyone they are being recorded before you start. Many places require their consent. Audio and voices stay on this PC.&#10;&#10;Everything this PC plays is recorded, so pause music and videos first.&#10;&#10;In a Teams call, turn on live captions so AudioSpy can use people's real names." />
                     <Button x:Name="StartButton" Content="Start recording" Click="Start_Click" Style="{DynamicResource AccentButtonStyle}" Padding="24,10" />
                     <StackPanel x:Name="VoicesPanel">
                         <TextBlock Text="Voices AudioSpy knows" Style="{StaticResource Label}" Margin="0,30,0,4" />
@@ -84,6 +84,7 @@
                     <CheckBox x:Name="MuteBox" Grid.Row="1" Grid.Column="2" Content="Leave my microphone out" Margin="14,0,0,0" Click="Mute_Click" />
                 </Grid>
                 <TextBlock x:Name="RecordNote" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="0,8,0,0" />
+                <TextBlock x:Name="NamesNote" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="0,8,0,0" />
                 <TextBlock DockPanel.Dock="Top" Text="Live text" Style="{StaticResource Label}" />
                 <TextBlock x:Name="PreviewNote" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="0,0,0,8" />
                 <ListBox x:Name="LiveList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Live text">

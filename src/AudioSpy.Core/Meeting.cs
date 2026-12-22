@@ -114,6 +114,9 @@ public static class SafeFile
 
 public static class ScriptWriter
 {
+    /// <summary>A readable list of people. Names such as "Smith, Susan" are kept apart with semicolons.</summary>
+    public static string NameList(IEnumerable<string> names) => names.ToList() is var all && all.Exists(n => n.Contains(',')) ? string.Join("; ", all) : string.Join(", ", all);
+
     public static string Format(Meeting m)
     {
         var names = m.Speakers.ToDictionary(s => s.Id, s => s.Name);
@@ -121,7 +124,7 @@ public static class ScriptWriter
         var text = new StringBuilder();
         text.AppendLine(m.Title);
         text.AppendLine($"{m.StartedAt:dddd d MMMM yyyy, HH:mm} to {m.StartedAt + length:HH:mm} ({(length.TotalMinutes < 1 ? $"{length.TotalSeconds:F0} seconds" : $"{length.TotalMinutes:F0} min")})");
-        text.AppendLine("People: " + string.Join(", ", m.Turns.Select(t => names[t.SpeakerId]).Distinct()));
+        text.AppendLine("People: " + NameList(m.Turns.Select(t => names[t.SpeakerId]).Distinct()));
         text.AppendLine();
         // Voices given the same name read as one person.
         foreach (var (t, name) in Join(m.Turns, id => names[id])) text.AppendLine($"[{m.StartedAt.AddSeconds(t.Start):HH:mm:ss}] {name}: {t.Text}");
@@ -154,18 +157,25 @@ public static class TurnBuilder
 
     public static List<Turn> Build(IReadOnlyList<Word> words, IReadOnlyList<VoiceSpan> voices, Func<int, string> idOf)
     {
+        var voice = Voices(words, voices);
+        return Group(words.Select((w, i) => (w, idOf(voice[i]))));
+    }
+
+    /// <summary>The detected voice that said each word.</summary>
+    public static int[] Voices(IReadOnlyList<Word> words, IReadOnlyList<VoiceSpan> voices)
+    {
         var voice = words.Select(w => VoiceAt(w.Start + IntoWord)).ToArray();
         foreach (var (from, count) in Sentences(words))
         {
             var top = voice[from..(from + count)].GroupBy(v => v).MaxBy(g => g.Count())!;
             if (top.Count() >= ClearMajority * count) Array.Fill(voice, top.Key, from, count);
         }
-        return Group(words.Select((w, i) => (w, idOf(voice[i]))));
+        return voice;
 
         int VoiceAt(double t) => voices.Count == 0 ? 0 : voices.MinBy(v => t < v.Start ? v.Start - t : t > v.End ? t - v.End : 0)!.Voice;
     }
 
-    static IEnumerable<(int From, int Count)> Sentences(IReadOnlyList<Word> words)
+    internal static IEnumerable<(int From, int Count)> Sentences(IReadOnlyList<Word> words)
     {
         for (int from = 0, i = 0; i < words.Count; i++)
             if (i + 1 == words.Count || ".?!".Contains(words[i].Text[^1]) || words[i + 1].Start - words[i].End > 1)
@@ -206,7 +216,7 @@ public static class TurnBuilder
         return kept;
     }
 
-    static string Plain(string word) => new([.. word.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
+    internal static string Plain(string word) => new([.. word.Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant)]);
 }
 
 /// <summary>Voices the user has named, kept only on this PC so later meetings can recognise them.</summary>

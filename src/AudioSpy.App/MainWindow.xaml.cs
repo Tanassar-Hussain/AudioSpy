@@ -69,6 +69,7 @@ public partial class MainWindow : Window
     string _setupLanguage = "en";
     MeetingItem? _recording;
     MeetingRecorder? _recorder;
+    TeamsCaptionReader? _teams;
     LivePreview? _preview;
     DateTime _lastSound;
     TimeSpan _playFrom;
@@ -196,7 +197,8 @@ public partial class MainWindow : Window
             _settings.Save(_folders.Settings);
             if (!_store.Ready(_settings.Language)) { ShowSetup(_settings.Language); return; }
             var meeting = Meeting.Create(_folders.Meetings, TitleBox.Text.Trim() is { Length: > 0 } title ? title : "Meeting", DateTime.Now, Options);
-            _recorder = new MeetingRecorder(meeting.Folder, _settings.MicId);
+            var recorder = _recorder = new MeetingRecorder(meeting.Folder, _settings.MicId);
+            _teams = new TeamsCaptionReader(meeting.Folder, () => recorder.Elapsed.TotalSeconds);
             item = _recording = new MeetingItem(meeting);
         }
         catch (Exception x)
@@ -247,6 +249,13 @@ public partial class MainWindow : Window
             : !r.HasMic ? "No microphone was found, so your own voice is not being recorded."
             : DateTime.Now - _lastSound > TimeSpan.FromSeconds(60) ? "Nothing has played on this PC for a minute. If people are talking, check the call's sound."
             : "";
+        NamesNote.Text = _teams switch
+        {
+            { Names: { Count: > 0 } names } => $"Names from Teams so far: {ScriptWriter.NameList(names)}",
+            { State: TeamsState.Reading } => "Connected to Teams captions. Names appear here as people speak.",
+            { State: TeamsState.CaptionsOff } => "To get real names, turn on live captions in Teams: More > Language and speech > Show live captions. Leave them showing until the meeting ends.",
+            _ => "",
+        };
     }
 
     void Mute_Click(object sender, RoutedEventArgs e) { if (_recorder is { } r) r.MicMuted = MuteBox.IsChecked == true; }
@@ -266,13 +275,18 @@ public partial class MainWindow : Window
         try
         {
             await Task.Run(recorder.Dispose);
+            if (_teams is { } teams)
+            {
+                await Task.Run(teams.Dispose);
+                if (teams.Problem is { } problem) App.Log(problem);
+            }
             _tick.Stop();
             FinishRecording(item.Meeting);
             if (_preview is { } preview) await preview.DisposeAsync();
         }
         finally
         {
-            (_recording, _recorder, _preview, _stopping) = (null, null, null, false);
+            (_recording, _recorder, _teams, _preview, _stopping) = (null, null, null, null, false);
             StopButton.IsEnabled = true;
             NewButton.Content = "New recording";
             item.Refresh();

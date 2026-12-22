@@ -36,25 +36,37 @@ public sealed class MeetingProcessor(EngineModels models, VoiceBook voices)
         var ((remoteVoices, roomVoices), (remoteWords, micWords)) = (await findPeople, await writeText);
 
         micWords = TurnBuilder.RemoveEcho(micWords, remoteWords);
-        var remoteTurns = TurnBuilder.Build(remoteWords, remoteVoices.Spans, v => $"pc{v}");
+        // Names from Teams captions, if they were showing during the call.
+        var (ids, credited) = TeamsNames.Assign(remoteWords, TurnBuilder.Voices(remoteWords, remoteVoices.Spans), CaptionLog.Load(meeting.Folder), v => $"pc{v}");
+        var remoteTurns = TurnBuilder.Group(remoteWords.Select((w, i) => (w, ids[i])));
         var micTurns = options.SharedMic
             ? TurnBuilder.Build(micWords, roomVoices.Spans, v => $"room{v}")
             : TurnBuilder.Group(micWords.Select(w => (w, Me)));
 
         meeting.Turns = [.. remoteTurns.Concat(micTurns).OrderBy(t => t.Start)];
-        meeting.Speakers = NameSpeakers(meeting, options, remoteVoices.Prints, roomVoices.Prints);
+        meeting.Speakers = NameSpeakers(meeting, options, credited, remoteVoices.Prints, roomVoices.Prints, voices);
         meeting.State = MeetingState.Done;
         meeting.Save();
         progress?.Report(1);
     }
 
-    List<Speaker> NameSpeakers(Meeting meeting, ProcessOptions options, Dictionary<int, float[]> remote, Dictionary<int, float[]> room)
+    internal static List<Speaker> NameSpeakers(Meeting meeting, ProcessOptions options, Dictionary<string, TeamsNames.Person> people, Dictionary<int, float[]> remote, Dictionary<int, float[]> room, VoiceBook voices)
     {
         var speakers = new List<Speaker>();
         var unknown = 0;
         foreach (var id in meeting.Turns.Select(t => t.SpeakerId).Distinct())
         {
             if (id == Me) { speakers.Add(new Speaker { Id = Me, Name = options.MyName, Named = true }); continue; }
+            if (people.TryGetValue(id, out var person))
+            {
+                var voice = person.Voice is { } v ? remote.GetValueOrDefault(v) : null;
+                var typed = voice is null ? null : voices.Match(voice)?.Name;
+                // Teams' name wins over a voice match, unless the match is the user's own way of writing the same
+                // person's name. In a shared room Teams cannot tell people apart, so there the voice wins.
+                var use = typed is not null && (person.Shared || TeamsNames.Alike(typed, person.Name)) ? typed : null;
+                speakers.Add(new Speaker { Id = id, Voiceprint = voice, Name = use ?? person.Name, Named = use is not null || !person.Shared });
+                continue;
+            }
             var (prints, key) = id.StartsWith("room") ? (room, int.Parse(id[4..])) : (remote, int.Parse(id[2..]));
             var print = prints.GetValueOrDefault(key);
             var known = print is null ? null : voices.Match(print);

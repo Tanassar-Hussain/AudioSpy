@@ -9,16 +9,15 @@ switch (args.FirstOrDefault())
         var dir = args[2];
         var models = new EngineModels(Path.Combine(dir, "silero_vad.onnx"), Path.Combine(dir, "seg_hf.onnx"), Path.Combine(dir, "titanet.onnx"));
         var audio = Wav.Read(args[1]);
-        // Text runs on the GPU and voices on the CPU, so they can run side by side.
         var text = Task.Run(async () =>
         {
             var clock = Stopwatch.StartNew();
             var speech = SpeechFinder.Find(models.Vad, audio);
             Console.WriteLine($"speech: {speech.Count} spans, {speech.Sum(s => s.Length):F0}s of {audio.Length / 16000}s, took {clock.Elapsed.TotalSeconds:F1}s");
             clock.Restart();
-            using var transcriber = new Transcriber(Path.Combine(dir, "turbo-q5.bin"));
+            using var transcriber = new ParakeetTranscriber(Path.Combine(dir, "pk2"));
             var result = await transcriber.TranscribeAsync(audio, speech, "en");
-            Console.WriteLine($"text:   {result.Count} words on {Transcriber.Hardware}, took {clock.Elapsed.TotalSeconds:F1}s");
+            Console.WriteLine($"text:   {result.Count} words, took {clock.Elapsed.TotalSeconds:F1}s");
             return result;
         });
         var separate = args.Contains("--text-only") ? Task.FromResult(new List<VoiceSpan>()) : Task.Run(() =>
@@ -61,7 +60,34 @@ switch (args.FirstOrDefault())
         Console.WriteLine($"{Path.GetFileName(args[1])} thr={args[4]}: {spans.Count} spans, {spans.Select(s => s.Voice).Distinct().Count()} raw voices, {prints.Count} voiceprints");
         return 0;
     }
-    case "import": // import <others.wav> [me.wav] : full pipeline on existing recordings, using the app's own models
+    case "names": // names <words.json> <captions.json> <out.json> : credit saved words to people from captions, for scoring
+    {
+        var saved = JsonDocument.Parse(File.ReadAllText(args[1])).RootElement;
+        var words = saved.GetProperty("words").Deserialize<List<Word>>()!;
+        var voice = TurnBuilder.Voices(words, saved.GetProperty("voices").Deserialize<List<VoiceSpan>>()!);
+        var (ids, people) = TeamsNames.Assign(words, voice, JsonSerializer.Deserialize<List<Caption>>(File.ReadAllText(args[2]))!, v => $"pc{v}");
+        File.WriteAllText(args[3], JsonSerializer.Serialize(words.Select((w, i) => new { w.Text, w.Start, Who = people.TryGetValue(ids[i], out var p) ? p.Name : ids[i], Voice = $"pc{voice[i]}" })));
+        return 0;
+    }
+    case "captions": // captions <folder> <seconds> : read names from a Teams call without recording anything
+    {
+        Directory.CreateDirectory(args[1]);
+        var clock = Stopwatch.StartNew();
+        var cpu = Process.GetCurrentProcess().TotalProcessorTime;
+        var reader = new TeamsCaptionReader(args[1], () => clock.Elapsed.TotalSeconds);
+        using (reader)
+        {
+            var last = "";
+            while (clock.Elapsed.TotalSeconds < double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture))
+            {
+                if ($"{reader.State}: {string.Join(", ", reader.Names)} {reader.Problem?.Message}" is var now && now != last) Console.WriteLine($"{clock.Elapsed.TotalSeconds,5:F1}s {last = now}");
+                Thread.Sleep(100);
+            }
+        }
+        Console.WriteLine($"{CaptionLog.Load(args[1]).Count} captions; last window that would not answer: {reader.LastMiss?.GetType().Name ?? "none"}; processor time {(Process.GetCurrentProcess().TotalProcessorTime - cpu).TotalSeconds:F1}s of {clock.Elapsed.TotalSeconds:F0}s");
+        return 0;
+    }
+    case "import": // import <others.wav> [me.wav] [captions.json] : full pipeline on existing recordings, using the app's own models
     {
         var folders = AppFolders.Default;
         var store = new ModelStore(folders.Models);
@@ -69,7 +95,7 @@ switch (args.FirstOrDefault())
         if (!store.Ready(settings.Language)) await store.DownloadAsync(settings.Language, new Progress<double>(p => Console.Write($"\rdownloading models {p:P0} ")));
         var meeting = Meeting.Create(folders.Meetings, Path.GetFileNameWithoutExtension(args[1]), DateTime.Now);
         File.Copy(args[1], Path.Combine(meeting.Folder, MeetingRecorder.OthersFile));
-        if (args.Length > 2) File.Copy(args[2], Path.Combine(meeting.Folder, MeetingRecorder.MicFile));
+        foreach (var extra in args.Skip(2)) File.Copy(extra, Path.Combine(meeting.Folder, extra.EndsWith(".json") ? CaptionLog.FileName : MeetingRecorder.MicFile));
         meeting.Seconds = Wav.Read(args[1]).Length / (double)TimelineTrack.Rate;
         var clock = Stopwatch.StartNew();
         var transcriber = store.LoadTranscriber(settings.Language);
@@ -89,6 +115,6 @@ switch (args.FirstOrDefault())
         return 0;
     }
     default:
-        Console.WriteLine("usage: audiospy-cli import <others.wav> [me.wav] | record <folder> <seconds> [--no-mic] | words <wav> <modelDir> <out.json> | voices <wav> <modelDir> <out.json> <threshold>");
+        Console.WriteLine("usage: audiospy-cli import <others.wav> [me.wav] [captions.json] | captions <folder> <seconds> | record <folder> <seconds> [--no-mic] | words <wav> <modelDir> <out.json> | voices <wav> <modelDir> <out.json> <threshold>");
         return 1;
 }

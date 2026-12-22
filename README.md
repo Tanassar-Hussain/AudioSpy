@@ -43,6 +43,18 @@ Good to know:
 - You can edit the script file freely. AudioSpy never overwrites a script you changed; it saves a new one beside it.
 - If the PC crashes, everything up to the last few seconds is kept. Open AudioSpy, choose the meeting and press **Make script**.
 
+## Real names from Teams
+
+In a Teams call, turn on **live captions**: More > Language and speech > Show live captions. Leave them showing until the meeting ends. AudioSpy reads who Teams says is speaking and puts those names in the script. The recording screen shows the names it has found. No admin approval or sign-in is needed.
+
+- The words in the script are still AudioSpy's own. Only the names come from Teams.
+- If captions are off, or stop partway, AudioSpy goes back to telling people apart by voice.
+- A meeting room signed in as one account shows one name. AudioSpy lists its voices separately so you can name them.
+- People who hide their name in captions stay as "Speaker 1".
+- Names from Teams are not used to learn voices. A voice is only remembered when you type its name.
+- Only the captions panel is read. Your chats are not.
+- It works by reading the screen, so a Teams update can break it. It has not yet been confirmed on a live Teams call.
+
 ## Accuracy
 
 Measured on real four-person meetings from the public [AMI corpus](https://groups.inf.ed.ac.uk/ami/corpus/), against transcripts written by people:
@@ -54,6 +66,8 @@ Measured on real four-person meetings from the public [AMI corpus](https://group
 
 Most missing words were spoken while two people talked at once. These recordings mix all microphones into one track, which is harder than a typical headset call. It has not been measured on live Teams calls.
 
+With Teams names, tested on the same two meetings using simulated captions (1 to 4 seconds late, about one word in eight wrong), 98% and 94% of recognised words had the right name.
+
 Someone who says very little can be missed: in ES2011a, one person spoke only 88 words in 18 minutes, and those words were put under other names. A person can also show up as an extra voice with a line or two.
 
 Names are least reliable when people talk over each other, when two voices are very alike, and for replies of a word or two. Check the script before relying on it for anything important.
@@ -63,11 +77,11 @@ Names are least reliable when people talk over each other, when two voices are v
 | What | Where |
 |---|---|
 | Scripts | `Documents\AudioSpy` (if your Documents folder syncs to OneDrive, scripts do too) |
-| Recordings, about 230 MB an hour | `%LOCALAPPDATA%\AudioSpy\meetings` |
+| Recordings and Teams captions, about 230 MB an hour | `%LOCALAPPDATA%\AudioSpy\meetings` |
 | Voices you have named | `%LOCALAPPDATA%\AudioSpy\voices.json` |
 | Error log | `%LOCALAPPDATA%\AudioSpy\log.txt` |
 
-A stored voice is personal data. **Forget** on the start screen removes one, and **Delete recording** removes a meeting's audio.
+A stored voice is personal data. **Forget** on the start screen removes one, and **Delete recording** removes a meeting's audio and captions.
 
 ## Languages and speed
 

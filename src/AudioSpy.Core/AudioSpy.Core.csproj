@@ -1,4 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup><InternalsVisibleTo Include="AudioSpy.Tests" /></ItemGroup>
+  <!-- For reading Teams captions through Windows UI Automation -->
+  <ItemGroup><FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" /></ItemGroup>
   <ItemGroup>
     <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
     <PackageReference Include="Whisper.net" Version="1.9.6" />
