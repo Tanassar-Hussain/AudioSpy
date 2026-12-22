@@ -35,6 +35,7 @@ Then open **AudioSpy** from the Start menu. The first time, it downloads its spe
 
 Good to know:
 
+- **Pause music and videos.** Everything your PC plays is recorded, and loud music can drown people out.
 - **Use a headset if you can.** On loudspeakers your microphone hears the others too. AudioSpy removes that echo, but a headset is cleaner.
 - **Muting yourself in Teams does not mute AudioSpy.** Tick **Leave my microphone out** to keep your side private.
 - If several people sit around one microphone, tick **Several people are sharing this microphone** so their voices are told apart.
@@ -46,7 +47,14 @@ Good to know:
 
 Measured on real four-person meetings from the public [AMI corpus](https://groups.inf.ed.ac.uk/ami/corpus/), against transcripts written by people:
 
-<!-- ACCURACY -->
+| Meeting | Recognised words credited to the right person | Words wrong or missing |
+|---|---|---|
+| ES2004a, never used for tuning | 95% | 19% |
+| ES2011a, used for tuning, four similar voices | 87% | 20% |
+
+Most missing words were spoken while two people talked at once. These recordings mix all microphones into one track, which is harder than a typical headset call. It has not been measured on live Teams calls.
+
+Someone who says very little can be missed: in ES2011a, one person spoke only 88 words in 18 minutes, and those words were put under other names. A person can also show up as an extra voice with a line or two.
 
 Names are least reliable when people talk over each other, when two voices are very alike, and for replies of a word or two. Check the script before relying on it for anything important.
 
@@ -63,7 +71,7 @@ A stored voice is personal data. **Forget** on the start screen removes one, and
 
 ## Languages and speed
 
-English uses NVIDIA's Parakeet speech model and runs on the processor, so any graphics card will do. In testing it made fewer mistakes than Whisper on real meetings.
+English uses NVIDIA's Parakeet speech model and runs on the processor, so any graphics card will do. In testing it made fewer mistakes than Whisper on real meetings. On the laptop used for testing, an hour of meeting took 6 to 12 minutes to turn into a script, depending on what else was running.
 
 Other languages use Whisper, which AudioSpy downloads the first time you choose one (574 MB). Whisper is fastest on an NVIDIA card with the [CUDA Toolkit 13](https://developer.nvidia.com/cuda-downloads). Without that it uses any other GPU, then the processor, and is much slower.
 

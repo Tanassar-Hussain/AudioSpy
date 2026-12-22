@@ -78,9 +78,9 @@ switch (args.FirstOrDefault())
         Console.WriteLine($"{meeting.Seconds:F0}s meeting took {clock.Elapsed.TotalSeconds:F0}s\nmeeting: {meeting.Folder}\nscript: {path}\n\n{File.ReadAllText(path)}");
         return 0;
     }
-    case "record": // record <folder> <seconds> : record this PC and the microphone
+    case "record": // record <folder> <seconds> [--no-mic] : record this PC and the microphone
     {
-        using var recorder = new MeetingRecorder(args[1]);
+        using var recorder = new MeetingRecorder(args[1]) { MicMuted = args.Contains("--no-mic") };
         var seconds = double.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture);
         while (recorder.Elapsed.TotalSeconds < seconds) Thread.Sleep(50);
         Console.WriteLine(string.Join("\n", recorder.Status));
@@ -89,6 +89,6 @@ switch (args.FirstOrDefault())
         return 0;
     }
     default:
-        Console.WriteLine("usage: audiospy-cli import <others.wav> [me.wav] | record <folder> <seconds> | words <wav> <modelDir> <out.json> | voices <wav> <modelDir> <out.json> <threshold>");
+        Console.WriteLine("usage: audiospy-cli import <others.wav> [me.wav] | record <folder> <seconds> [--no-mic] | words <wav> <modelDir> <out.json> | voices <wav> <modelDir> <out.json> <threshold>");
         return 1;
 }

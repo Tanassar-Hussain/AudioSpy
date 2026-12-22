@@ -48,7 +48,7 @@
                     <TextBlock Text="Your microphone" Style="{StaticResource Label}" />
                     <ComboBox x:Name="MicBox" DisplayMemberPath="Value" SelectedValuePath="Key" HorizontalAlignment="Stretch" AutomationProperties.Name="Your microphone" />
                     <CheckBox x:Name="SharedBox" Margin="0,10,0,0" Content="Several people are sharing this microphone" />
-                    <TextBlock Style="{StaticResource Quiet}" Margin="0,22,0,14" Text="Tell everyone they are being recorded before you start. Many places require their consent. Audio and voices stay on this PC." />
+                    <TextBlock Style="{StaticResource Quiet}" Margin="0,22,0,14" Text="Tell everyone they are being recorded before you start. Many places require their consent. Audio and voices stay on this PC.&#10;&#10;Everything this PC plays is recorded, so pause music and videos first." />
                     <Button x:Name="StartButton" Content="Start recording" Click="Start_Click" Style="{DynamicResource AccentButtonStyle}" Padding="24,10" />
                     <StackPanel x:Name="VoicesPanel">
                         <TextBlock Text="Voices AudioSpy knows" Style="{StaticResource Label}" Margin="0,30,0,4" />

@@ -324,7 +324,8 @@ public partial class MainWindow : Window
         var m = item.Meeting;
         ReviewTitle.Text = m.Title;
         ReviewInfo.Text = $"{m.StartedAt:dddd d MMMM yyyy, HH:mm}  ({item.Length})\n{m.ScriptPath}";
-        PeopleHint.Text = m.Speakers.Any(s => !s.Named) ? "Press Play to hear a voice, then type the person's name. AudioSpy will recognise them next time. Give two entries the same name if they are one person."
+        PeopleHint.Text = m.Turns.Count == 0 ? "No speech was found. Check that the call was playing on this PC, and that music or a video was not covering it."
+            : m.Speakers.Any(s => !s.Named) ? "Press Play to hear a voice, then type the person's name. AudioSpy will recognise them next time. Give two entries the same name if they are one person."
             : "Wrong name? Type the right one and AudioSpy will remember it.";
         // People sharing a name share a colour.
         var colour = m.Speakers.Select(s => s.Name).Distinct().Select((n, i) => (n, i)).ToDictionary(p => p.n, p => Colours[p.i % Colours.Length]);
