@@ -1,0 +1,4 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><AssemblyName>audiospy-cli</AssemblyName></PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\AudioSpy.Core\AudioSpy.Core.csproj" /></ItemGroup>
+</Project>

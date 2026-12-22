@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C79BFF"/><stop offset="1" stop-color="#6A3BD1"/></linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0.75" y2="1"><stop offset="0" stop-color="#4FD2FF"/><stop offset="0.5" stop-color="#1493EE"/><stop offset="1" stop-color="#0A5CC8"/></linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.45"/><stop offset="0.35" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="wave" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#DDF1FF"/></linearGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8"/></filter>
+    <clipPath id="backShape"><path d="M126 20h72a42 42 0 0 1 42 42v112a10 10 0 0 1-17 7l-27-25h-70a42 42 0 0 1-42-42V62a42 42 0 0 1 42-42z"/></clipPath>
+  </defs>
+  <!-- the other person -->
+  <g clip-path="url(#backShape)">
+    <rect width="256" height="256" fill="url(#back)"/>
+    <rect x="12" y="74" width="184" height="140" rx="44" fill="#1B0A4A" opacity="0.5" filter="url(#soft)"/>
+  </g>
+  <!-- you -->
+  <path id="bubble" d="M60 68h92a44 44 0 0 1 44 44v52a44 44 0 0 1-44 44H76l-35 28a10 10 0 0 1-16-8v-36a44 44 0 0 1-9-28v-52a44 44 0 0 1 44-44z" fill="url(#front)"/>
+  <path d="M60 68h92a44 44 0 0 1 44 44v52a44 44 0 0 1-44 44H76l-35 28a10 10 0 0 1-16-8v-36a44 44 0 0 1-9-28v-52a44 44 0 0 1 44-44z" fill="none" stroke="url(#shine)" stroke-width="3"/>
+  <g fill="url(#wave)">
+    <rect x="45" y="122" width="14" height="32" rx="7"/><rect x="72" y="104" width="14" height="68" rx="7"/><rect x="99" y="92" width="14" height="92" rx="7"/><rect x="126" y="108" width="14" height="60" rx="7"/><rect x="153" y="124" width="14" height="28" rx="7"/>
+  </g>
+</svg>

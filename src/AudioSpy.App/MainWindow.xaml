@@ -1,0 +1,147 @@
+<Window x:Class="AudioSpy.App.MainWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="AudioSpy" Width="1080" Height="720" MinWidth="820" MinHeight="560" WindowStartupLocation="CenterScreen" Closing="Window_Closing" Loaded="Window_Loaded">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="Show" />
+        <Style x:Key="Quiet" TargetType="TextBlock"><Setter Property="Foreground" Value="{DynamicResource TextFillColorSecondaryBrush}" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+        <Style x:Key="Heading" TargetType="TextBlock"><Setter Property="FontSize" Value="26" /><Setter Property="FontWeight" Value="SemiBold" /><Setter Property="TextWrapping" Value="Wrap" /></Style>
+        <Style x:Key="Label" TargetType="TextBlock"><Setter Property="Margin" Value="0,18,0,6" /><Setter Property="FontWeight" Value="SemiBold" /></Style>
+    </Window.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition Width="270" /><ColumnDefinition /></Grid.ColumnDefinitions>
+
+        <DockPanel Margin="16,16,8,16">
+            <Button x:Name="NewButton" DockPanel.Dock="Top" Content="New recording" Click="New_Click" HorizontalAlignment="Stretch" Padding="12,8" />
+            <TextBlock DockPanel.Dock="Top" Text="Meetings" Style="{StaticResource Label}" />
+            <ListBox x:Name="MeetingList" SelectionChanged="Meeting_Selected" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Meetings">
+                <ListBox.ItemContainerStyle>
+                    <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}"><Setter Property="AutomationProperties.Name" Value="{Binding Title}" /></Style>
+                </ListBox.ItemContainerStyle>
+                <ListBox.ItemTemplate>
+                    <DataTemplate>
+                        <StackPanel Margin="0,4">
+                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                            <TextBlock Text="{Binding Subtitle}" FontSize="12" Style="{StaticResource Quiet}" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </DockPanel>
+
+        <Grid Grid.Column="1" Margin="24,24,28,20">
+
+            <StackPanel x:Name="SetupPanel" MaxWidth="460" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock Text="One-time setup" Style="{StaticResource Heading}" />
+                <TextBlock x:Name="SetupText" Style="{StaticResource Quiet}" Margin="0,10,0,18" />
+                <ProgressBar x:Name="SetupBar" Maximum="1" Height="6" Margin="0,0,0,16" AutomationProperties.Name="Download progress" />
+                <Button x:Name="SetupButton" Content="Download" Click="Setup_Click" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" />
+            </StackPanel>
+
+            <ScrollViewer x:Name="HomePanel" VerticalScrollBarVisibility="Auto" Visibility="Collapsed">
+                <StackPanel MaxWidth="460">
+                    <TextBlock Text="Record a meeting" Style="{StaticResource Heading}" />
+                    <TextBlock Text="Meeting title" Style="{StaticResource Label}" />
+                    <TextBox x:Name="TitleBox" MaxLength="120" AutomationProperties.Name="Meeting title" />
+                    <TextBlock Text="Your name" Style="{StaticResource Label}" />
+                    <TextBox x:Name="NameBox" MaxLength="60" AutomationProperties.Name="Your name" />
+                    <TextBlock Text="Language spoken" Style="{StaticResource Label}" />
+                    <ComboBox x:Name="LanguageBox" DisplayMemberPath="Value" SelectedValuePath="Key" HorizontalAlignment="Stretch" AutomationProperties.Name="Language spoken" />
+                    <TextBlock Text="Your microphone" Style="{StaticResource Label}" />
+                    <ComboBox x:Name="MicBox" DisplayMemberPath="Value" SelectedValuePath="Key" HorizontalAlignment="Stretch" AutomationProperties.Name="Your microphone" />
+                    <CheckBox x:Name="SharedBox" Margin="0,10,0,0" Content="Several people are sharing this microphone" />
+                    <TextBlock Style="{StaticResource Quiet}" Margin="0,22,0,14" Text="Tell everyone they are being recorded before you start. Many places require their consent. Audio and voices stay on this PC." />
+                    <Button x:Name="StartButton" Content="Start recording" Click="Start_Click" Style="{DynamicResource AccentButtonStyle}" Padding="24,10" />
+                    <StackPanel x:Name="VoicesPanel">
+                        <TextBlock Text="Voices AudioSpy knows" Style="{StaticResource Label}" Margin="0,30,0,4" />
+                        <ItemsControl x:Name="VoiceList">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel Margin="0,3"><Button DockPanel.Dock="Right" Content="Forget" Tag="{Binding}" Click="Forget_Click" /><TextBlock Text="{Binding}" VerticalAlignment="Center" /></DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <DockPanel x:Name="RecordPanel" Visibility="Collapsed">
+                <DockPanel DockPanel.Dock="Top">
+                    <Button x:Name="StopButton" DockPanel.Dock="Right" Content="Stop and make script" Click="Stop_Click" Style="{DynamicResource AccentButtonStyle}" Padding="20,10" VerticalAlignment="Top" />
+                    <StackPanel>
+                        <TextBlock x:Name="RecordTitle" Style="{StaticResource Heading}" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap" />
+                        <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                            <Ellipse Width="11" Height="11" Fill="#E5484D" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBlock x:Name="Clock" FontSize="18" AutomationProperties.Name="Recording time" />
+                        </StackPanel>
+                    </StackPanel>
+                </DockPanel>
+                <Grid DockPanel.Dock="Top" Margin="0,20,0,0">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="110" /><ColumnDefinition /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="34" /><RowDefinition Height="34" /></Grid.RowDefinitions>
+                    <TextBlock Text="Everyone else" VerticalAlignment="Center" />
+                    <ProgressBar x:Name="OthersMeter" Grid.Column="1" Maximum="1" Height="6" AutomationProperties.Name="Everyone else level" />
+                    <TextBlock Text="You" Grid.Row="1" VerticalAlignment="Center" />
+                    <ProgressBar x:Name="MicMeter" Grid.Row="1" Grid.Column="1" Maximum="1" Height="6" AutomationProperties.Name="Your microphone level" />
+                    <CheckBox x:Name="MuteBox" Grid.Row="1" Grid.Column="2" Content="Leave my microphone out" Margin="14,0,0,0" Click="Mute_Click" />
+                </Grid>
+                <TextBlock x:Name="RecordNote" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="0,8,0,0" />
+                <TextBlock DockPanel.Dock="Top" Text="Live text" Style="{StaticResource Label}" />
+                <TextBlock x:Name="PreviewNote" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="0,0,0,8" />
+                <ListBox x:Name="LiveList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Live text">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" /><Run Text="  " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock></DataTemplate></ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+
+            <StackPanel x:Name="WorkPanel" MaxWidth="460" VerticalAlignment="Center" Visibility="Collapsed">
+                <TextBlock Text="{Binding Title}" Style="{StaticResource Heading}" />
+                <TextBlock Text="{Binding WorkText}" Style="{StaticResource Quiet}" Margin="0,10,0,18" />
+                <ProgressBar Value="{Binding Progress, Mode=OneWay}" Maximum="1" Height="6" Visibility="{Binding Busy, Converter={StaticResource Show}}" AutomationProperties.Name="Script progress" />
+                <StackPanel Orientation="Horizontal" Visibility="{Binding Waiting, Converter={StaticResource Show}}">
+                    <Button Content="Make script" Click="Make_Click" Style="{DynamicResource AccentButtonStyle}" Padding="20,8" />
+                    <Button Content="Delete recording" Click="Delete_Click" Margin="8,0,0,0" Padding="14,8" />
+                </StackPanel>
+            </StackPanel>
+
+            <DockPanel x:Name="ReviewPanel" Visibility="Collapsed">
+                <TextBox x:Name="ReviewTitle" DockPanel.Dock="Top" FontSize="22" FontWeight="SemiBold" MaxLength="120" LostKeyboardFocus="ReviewTitle_Commit" KeyDown="Commit_KeyDown" AutomationProperties.Name="Meeting title" />
+                <TextBlock x:Name="ReviewInfo" DockPanel.Dock="Top" Style="{StaticResource Quiet}" Margin="2,8,0,12" />
+                <WrapPanel DockPanel.Dock="Top">
+                    <Button Content="Open script" Click="OpenScript_Click" Style="{DynamicResource AccentButtonStyle}" Margin="0,0,8,8" Padding="16,7" />
+                    <Button Content="Show in folder" Click="ShowScript_Click" Margin="0,0,8,8" Padding="14,7" />
+                    <Button x:Name="CopyButton" Content="Copy text" Click="Copy_Click" Margin="0,0,8,8" Padding="14,7" />
+                    <Button Content="Delete recording" Click="Delete_Click" Margin="0,0,8,8" Padding="14,7" />
+                </WrapPanel>
+                <TextBlock DockPanel.Dock="Top" Text="Who is who" Style="{StaticResource Label}" Margin="0,8,0,2" />
+                <TextBlock DockPanel.Dock="Top" x:Name="PeopleHint" Style="{StaticResource Quiet}" Margin="0,0,0,8" />
+                <ScrollViewer DockPanel.Dock="Top" MaxHeight="190" VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="PeopleList">
+                        <ItemsControl.ItemsPanel><ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Width="352" Margin="0,0,10,8" Padding="10,8" CornerRadius="6" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                                    <DockPanel>
+                                        <Ellipse Width="10" Height="10" Fill="{Binding Brush}" Margin="0,0,10,0" />
+                                        <Button DockPanel.Dock="Right" Content="Play" Click="PlayPerson_Click" Margin="8,0,0,0" AutomationProperties.Name="{Binding PlayLabel}" />
+                                        <TextBlock DockPanel.Dock="Right" Text="{Binding Talk}" Style="{StaticResource Quiet}" VerticalAlignment="Center" Margin="10,0,0,0" />
+                                        <ComboBox IsEditable="True" Text="{Binding Name, Mode=OneWay}" ItemsSource="{Binding Known}" LostKeyboardFocus="Person_Commit" DropDownClosed="Person_Picked" KeyDown="Commit_KeyDown" AutomationProperties.Name="{Binding EditLabel}" />
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+                <TextBlock DockPanel.Dock="Top" Text="Script" Style="{StaticResource Label}" Margin="0,12,0,6" />
+                <ListBox x:Name="LineList" ScrollViewer.HorizontalScrollBarVisibility="Disabled" VirtualizingPanel.ScrollUnit="Pixel" MouseDoubleClick="Line_Play" AutomationProperties.Name="Script">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,2">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="70" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Time}" Style="{StaticResource Quiet}" />
+                                <TextBlock Grid.Column="1" TextWrapping="Wrap"><Run Text="{Binding Name, Mode=OneWay}" FontWeight="SemiBold" Foreground="{Binding Brush}" /><Run Text="  " /><Run Text="{Binding Text, Mode=OneWay}" /></TextBlock>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</Window>

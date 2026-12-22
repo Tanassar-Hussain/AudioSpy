@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>AudioSpy</AssemblyName>
+    <RootNamespace>AudioSpy.App</RootNamespace>
+    <ApplicationIcon>..\..\audiospy.ico</ApplicationIcon>
+    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup><ProjectReference Include="..\AudioSpy.Core\AudioSpy.Core.csproj" /></ItemGroup>
+</Project>
