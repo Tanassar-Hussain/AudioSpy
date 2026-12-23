@@ -53,7 +53,7 @@ In a Teams call, turn on **live captions**: More > Language and speech > Show li
 - People who hide their name in captions stay as "Speaker 1".
 - Names from Teams are not used to learn voices. A voice is only remembered when you type its name.
 - Only the captions panel is read. Your chats are not.
-- It works by reading the screen, so a Teams update can break it. It has not yet been confirmed on a live Teams call.
+- It works by reading the screen, so a Teams update can break it. It worked on one real Teams call of 5 minutes with 6 people (December 2026).
 
 ## Accuracy
 

@@ -5,7 +5,10 @@ public sealed record ProcessOptions(string MyName, string Language = "en", bool 
 /// <summary>Turns a finished recording into a named, time-ordered script.</summary>
 public sealed class MeetingProcessor(EngineModels models, VoiceBook voices)
 {
-    const string Me = "me";
+    const string Me = "me", Room = "room";
+
+    /// <summary>The recording a person can be heard in. Everyone who was not at this microphone was on the call.</summary>
+    public static string TrackOf(string speakerId) => speakerId == Me || speakerId.StartsWith(Room) ? MeetingRecorder.MicFile : MeetingRecorder.OthersFile;
 
     public async Task RunAsync(Meeting meeting, ITranscriber transcriber, ProcessOptions options, IProgress<double>? progress = null, CancellationToken ct = default)
     {
@@ -40,7 +43,7 @@ public sealed class MeetingProcessor(EngineModels models, VoiceBook voices)
         var (ids, credited) = TeamsNames.Assign(remoteWords, TurnBuilder.Voices(remoteWords, remoteVoices.Spans), CaptionLog.Load(meeting.Folder), v => $"pc{v}");
         var remoteTurns = TurnBuilder.Group(remoteWords.Select((w, i) => (w, ids[i])));
         var micTurns = options.SharedMic
-            ? TurnBuilder.Build(micWords, roomVoices.Spans, v => $"room{v}")
+            ? TurnBuilder.Build(micWords, roomVoices.Spans, v => $"{Room}{v}")
             : TurnBuilder.Group(micWords.Select(w => (w, Me)));
 
         meeting.Turns = [.. remoteTurns.Concat(micTurns).OrderBy(t => t.Start)];
@@ -67,7 +70,7 @@ public sealed class MeetingProcessor(EngineModels models, VoiceBook voices)
                 speakers.Add(new Speaker { Id = id, Voiceprint = voice, Name = use ?? person.Name, Named = use is not null || !person.Shared });
                 continue;
             }
-            var (prints, key) = id.StartsWith("room") ? (room, int.Parse(id[4..])) : (remote, int.Parse(id[2..]));
+            var (prints, key) = id.StartsWith(Room) ? (room, int.Parse(id[Room.Length..])) : (remote, int.Parse(id[2..]));
             var print = prints.GetValueOrDefault(key);
             var known = print is null ? null : voices.Match(print);
             speakers.Add(new Speaker { Id = id, Voiceprint = print, Named = known is not null, Name = known?.Name ?? $"Speaker {++unknown}" });

@@ -440,7 +440,7 @@ public partial class MainWindow : Window
     void Play(Meeting m, Turn turn, double most)
     {
         StopPlaying();
-        var path = Path.Combine(m.Folder, turn.SpeakerId.StartsWith("pc") ? MeetingRecorder.OthersFile : MeetingRecorder.MicFile);
+        var path = Path.Combine(m.Folder, MeetingProcessor.TrackOf(turn.SpeakerId));
         if (!File.Exists(path)) return;
         _playFrom = TimeSpan.FromSeconds(Math.Max(0, turn.Start - 0.3));
         _playStop.Interval = TimeSpan.FromSeconds(Math.Clamp(turn.End - turn.Start + 0.8, 1, most));

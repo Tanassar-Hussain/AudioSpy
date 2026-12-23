@@ -264,6 +264,20 @@ public sealed class CoreTests : IDisposable
     }
 
     [Fact]
+    public void Everyone_on_the_call_is_played_from_the_call_and_only_you_from_the_microphone()
+    {
+        // The ids come from the code that makes them, so a new kind of id cannot go unnoticed.
+        var text = string.Join(' ', Enumerable.Range(0, 40).Select(i => $"word{i}"));
+        List<Word> words = [.. Speech(0, text + "."), .. Speech(20, text.Replace("word", "other") + "."), .. Speech(40, "This was Ann speaking to everybody."), .. Speech(60, "Nobody captioned this at all.")];
+        int[] voice = [.. words.Select(w => (int)w.Start / 20)];
+        Caption[] captions = [new("Room 2", text, 2, 14), new("Room 2", text.Replace("word", "other"), 22, 34), new("Ann", "this was Ann speaking to everybody", 41, 44)];
+        var ids = TeamsNames.Assign(words, voice, captions, Pc).Ids.Distinct().ToList();
+        Assert.Equal(["teams0v0", "teams0v1", "teams1", "pc3"], ids);
+        Assert.All(ids, id => Assert.Equal(MeetingRecorder.OthersFile, MeetingProcessor.TrackOf(id)));
+        Assert.All(["me", "room0", "room12"], id => Assert.Equal(MeetingRecorder.MicFile, MeetingProcessor.TrackOf(id)));
+    }
+
+    [Fact]
     public void A_name_you_typed_beats_teams_only_for_the_same_person()
     {
         var voices = new VoiceBook(At("voices.json"));
